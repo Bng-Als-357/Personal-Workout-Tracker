@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exercise Planner</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#0f766e">
+<style>
+:root{--bg:#f6f7f9;--c:#fff;--t:#1b1f24;--m:#667085;--b:#dde1e6;--p:#0f766e;--bad:#dc2626}
+:root[data-t=dark]{--bg:#12161b;--c:#1b2128;--t:#e8ecf0;--m:#98a2b3;--b:#2c343d;--p:#14b8a6}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--t)}
+nav{display:flex;gap:4px;overflow-x:auto;background:var(--c);border-bottom:1px solid var(--b);padding:6px;position:sticky;top:0;z-index:5}nav button{white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:12px}.card{background:var(--c);border:1px solid var(--b);border-radius:8px;padding:12px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--c);border:1px solid var(--b);border-radius:6px;padding:6px 9px;max-width:100%}
+button{cursor:pointer}button.p,nav button.on{background:var(--p);color:#fff;border-color:var(--p)}
+input[type=checkbox]{width:18px;height:18px}label{display:block;font-size:13px;color:var(--m)}label input,label select{width:100%;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.g{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+textarea{width:100%;min-height:180px;font-family:monospace}small{color:var(--m)}h2,h3{margin:0 0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.d{min-height:58px;border:1px solid var(--b);border-radius:6px;padding:3px;font-size:12px;cursor:pointer;overflow:hidden}
+.d.today{box-shadow:0 0 0 2px var(--p)}.d.done{background:#16a34a40}.d.up{background:#2563eb30}.d.miss{background:#dc262640}.d.rest{color:var(--m)}.d.sel{border:2px solid var(--p)}
+.bar{height:10px;background:var(--p);border-radius:4px}.ex{border-top:1px solid var(--b);padding:8px 0}.ex.dn{opacity:.7}
+.msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--t);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:9}
+details summary{cursor:pointer;color:var(--m);font-size:13px}details textarea{min-height:60px}
+</style></head><body><nav></nav><main></main>
+<script>
+const $=s=>document.querySelector(s),D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],GOALS=['Muscle building','Strength','Weight loss','Endurance','Flexibility','General fitness'],LV=['Beginner','Intermediate','Advanced'],LN=['','Beginner','Intermediate','Advanced'],EQ=[['none','Bodyweight'],['dumbbells','Dumbbells'],['bands','Bands'],['bar','Pull-up bar / parallettes'],['gym','Full gym']];
+const K=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),P=k=>{const[a,b,c]=k.split('-');return new Date(+a,b-1,+c)};
+const H=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L=`Push-ups|Push|Chest|Triceps,Shoulders|1|none|3x12|Hands under shoulders, body straight; lower chest to floor, press up.|wrist,shoulder
+Incline Push-ups|Push|Chest|Triceps,Shoulders|1|none|3x12|Hands on a sturdy raised surface, body straight; lower chest to edge, press away.|wrist
+Pike Push-ups|Push|Shoulders|Triceps,Chest|2|none|3x8|Hips high in an inverted V; bend elbows to lower head toward floor, press up.|shoulder,wrist
+Parallette Dips|Push|Triceps|Chest,Shoulders|2|bar|3x8|Support on parallettes, lower until upper arms are parallel to floor, press up.|shoulder
+Dumbbell Floor Press|Push|Chest|Triceps|1|dumbbells|3x10|Lie on floor, press dumbbells up from chest; lower until upper arms touch floor.|shoulder
+Dumbbell Shoulder Press|Push|Shoulders|Triceps|1|dumbbells|3x10|Press dumbbells overhead from shoulder height, ribs down, avoid arching.|shoulder
+Lateral Raises|Push|Shoulders||1|dumbbells|3x12|Raise light dumbbells out to shoulder height with soft elbows, lower slowly.|shoulder
+Overhead Triceps Extension|Push|Triceps||1|dumbbells|3x12|Hold one dumbbell overhead with both hands, bend elbows behind head, extend.|shoulder
+Band Chest Press|Push|Chest|Triceps|1|bands|3x12|Anchor band behind you, press handles forward until arms are straight.|
+Barbell Bench Press|Push|Chest|Triceps,Shoulders|2|gym|4x6|Shoulder blades pinched, lower bar to mid-chest, press to lockout.|shoulder
+Pull-ups|Pull|Back|Biceps,Core|3|bar|3x6|Overhand grip, pull chest toward bar, lower under control.|shoulder
+Chin-ups|Pull|Back|Biceps|2|bar|3x6|Underhand shoulder-width grip; pull chin over bar, lower slowly.|shoulder
+Inverted Rows|Pull|Back|Biceps|1|bar|3x10|Body straight under a low bar, pull chest to bar, lower slowly.|
+Dumbbell Rows|Pull|Back|Biceps|1|dumbbells|3x10|Hinge with flat back, row dumbbell to hip, squeeze shoulder blade.|back
+Band Rows|Pull|Back|Biceps|1|bands|3x12|Anchor band, pull handles to ribs, squeeze shoulder blades.|
+Dumbbell Curls|Pull|Biceps|Forearms|1|dumbbells|3x12|Elbows at sides, curl up, lower slowly.|
+Band Pull-Aparts|Pull|Shoulders|Back|1|bands|3x15|Arms straight, pull band apart to chest level, return slowly.|
+Bodyweight Squats|Legs|Quads|Glutes,Hamstrings|1|none|3x15|Feet shoulder-width, sit hips back and down, drive up through heels.|knee
+Lunges|Legs|Quads|Glutes,Hamstrings|1|none|3x10|Step forward, lower back knee toward floor, push back to start.|knee
+Glute Bridges|Legs|Glutes|Hamstrings,Core|1|none|3x15|On your back, knees bent; drive hips up, squeeze glutes, lower.|
+Goblet Squats|Legs|Quads|Glutes,Core|1|dumbbells|3x12|Hold a dumbbell at chest, squat with upright torso.|knee
+Bulgarian Split Squats|Legs|Quads|Glutes|2|dumbbells|3x8|Rear foot on a chair, lower until front thigh is parallel, drive up.|knee
+Romanian Deadlifts|Legs|Hamstrings|Glutes,Back|2|dumbbells|3x10|Soft knees, push hips back with flat back, lower along legs, stand tall.|back
+Calf Raises|Legs|Calves||1|none|3x20|Rise onto toes, pause, lower slowly.|
+Barbell Back Squat|Legs|Quads|Glutes,Back|3|gym|4x6|Bar on upper back, squat to parallel with braced core, stand.|knee,back
+Plank|Core|Core|Shoulders|1|none|3x30s|Forearms down, body straight, brace abs, breathe steadily.|
+Dead Bug|Core|Core||1|none|3x10|On your back, lower opposite arm and leg while keeping lower back flat.|
+Hanging Knee Raises|Core|Core|Forearms|2|bar|3x10|Hang from bar, raise knees to chest without swinging.|shoulder
+Jumping Jacks|Cardio|Full Body||1|none|3x30|Jump feet out while raising arms overhead, return, repeat.|knee
+Mountain Climbers|Cardio|Core|Shoulders,Quads|1|none|3x30s|From plank, drive knees alternately toward chest at a steady pace.|wrist
+Burpees|Cardio|Full Body|Quads,Chest|2|none|3x10|Squat, kick back to plank, push-up, jump up.|knee,wrist
+Hip Flexor Stretch|Flexibility|Hip Flexors|Quads|1|none|2x30s|Half-kneeling, tuck pelvis, shift forward until you feel a stretch.|knee
+Hamstring Stretch|Flexibility|Hamstrings|Calves|1|none|2x30s|Seated, one leg straight, hinge forward from hips with flat back.|
+Cat-Cow|Flexibility|Back|Core|1|none|2x10|On all fours, alternate arching and rounding your spine slowly.|wrist`.split('\n').map(l=>{const f=l.split('|');return{name:f[0],cat:f[1],pri:f[2].split(','),sec:f[3].split(',').filter(Boolean),lvl:+f[4],eq:f[5],rec:f[6],ins:f[7],avoid:f[8]||''}});
+let S={profile:{goal:'Muscle building',level:'Beginner',equip:['none'],dur:45,days:3,age:'',h:'',w:'',target:'',limits:''},plans:[],cal:{}},V={page:'dash',mode:'month',d:new Date(),sel:K(new Date()),plan:null,pv:null,f:{},ep:0};
+/* storage */
+const db=new Promise((ok,no)=>{const r=indexedDB.open('planner',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idb=async(m,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})};
+let st;const save=()=>{clearTimeout(st);st=setTimeout(()=>idb('readwrite',o=>o.put(S,'state')).catch(e=>msg('Storage error: '+e.message)),250)};
+const msg=t=>{let e=$('#m');if(!e){e=document.createElement('div');e.id='m';e.className='msg';document.body.append(e)}e.textContent=t;e.hidden=false;clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,2600)};
+const TH=()=>{try{return localStorage.getItem('theme')||'auto'}catch{return'auto'}};
+/* helpers */
+const sel=(p,o,v)=>`<select data-p="${p}">${o.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`;
+const mk=(e,c)=>{const[s,r]=e.rec.split('x');return{name:e.name,t:e.pri,sec:e.sec,sets:c?c[0]:+s,reps:c&&!/s$/.test(r)?c[1]:(/^\d+$/.test(r)?+r:r),rest:c?c[2]:60,notes:''}};
+const bars=o=>{const m=Math.max(1,...Object.values(o));return Object.entries(o).map(([k,v])=>`<div class="row"><span style="width:80px">${H(k)}</span><div style="flex:1"><div class="bar" style="width:${100*v/m}%"></div></div>${v}</div>`).join('')||'<p>No data yet.</p>'};
+const st_=k=>{const e=S.cal[k];return e?(e.done?'done':k<K(new Date())?'miss':'up'):'rest'};
+function ST(){const ks=Object.keys(S.cal),tk=K(new Date()),dn=ks.filter(k=>S.cal[k].done),mu={},wk={};
+dn.forEach(k=>{S.cal[k].ex.filter(x=>x.done).forEach(x=>(x.t||[]).forEach(m=>mu[m]=(mu[m]||0)+1));const d=P(k);d.setDate(d.getDate()-d.getDay());wk[K(d)]=(wk[K(d)]||0)+1});
+let s=0,rest=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);const k=K(d),e=S.cal[k];if(i<30&&!e)rest++;if(!e)continue;if(e.done)s++;else if(k<tk)break}
+return{done:dn.length,total:ks.length,pct:Math.round(100*dn.length/Math.max(1,ks.filter(k=>k<=tk||S.cal[k].done).length)),streak:s,mu,wk,rest}}
+/* generator */
+function gen(){const p=S.profile,lv={Beginner:1,Intermediate:2,Advanced:3}[p.level]||1,n=Math.max(2,Math.min(6,+p.days||3)),eq=p.equip||['none'],lim=(p.limits||'').toLowerCase(),tg=(p.target||'').toLowerCase();
+const c0={Strength:[4,5,120],'Muscle building':[3,10,75],'Weight loss':[3,12,45],Endurance:[3,15,45],Flexibility:[2,'30s',30],'General fitness':[3,10,60]}[p.goal]||[3,10,60],cfg=[lv==1?Math.min(3,c0[0]):c0[0],c0[1],c0[2]];
+const tpl={2:['Full Body','Full Body'],3:['Full Body','Full Body','Full Body'],4:['Upper','Lower','Upper','Lower'],5:['Push','Pull','Legs','Upper','Lower'],6:['Push','Pull','Legs','Push','Pull','Legs']}[n],cats={'Full Body':['Legs','Push','Pull','Core'],Upper:['Push','Pull'],Lower:['Legs','Core'],Push:['Push'],Pull:['Pull','Core'],Legs:['Legs','Core']},wd={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,4,5,6],6:[1,2,3,4,5,6]}[n],cnt=Math.max(3,Math.min(lv==1?5:8,Math.round((+p.dur||45)/10)));
+const days=tpl.map((t,i)=>{let c=p.goal==='Flexibility'?['Flexibility','Core']:[...cats[t]];if(/Weight|Endur/.test(p.goal))c.push('Cardio');
+const pools=c.map(k=>{const q=L.filter(e=>e.cat===k&&e.lvl<=lv&&(e.eq==='none'||eq.includes(e.eq)||eq.includes('gym'))&&!e.avoid.split(',').some(a=>a&&lim.includes(a))).sort((a,b)=>(tg.includes(b.pri[0].toLowerCase())?1:0)-(tg.includes(a.pri[0].toLowerCase())?1:0));return q.concat(q.splice(0,(i%2)*2))}),ex=[];
+for(let j=0;ex.length<cnt&&j<cnt*3;j++){const e=pools[j%pools.length][Math.floor(j/pools.length)];if(e&&!ex.some(x=>x.name===e.name))ex.push(mk(e,e.cat==='Flexibility'||e.cat==='Core'&&/s$/.test(e.rec)?null:cfg))}
+return{day:D[wd[i]],name:t,ex}});
+return{id:''+Date.now(),name:`${p.goal} Plan`,goal:p.goal,level:p.level,days}}
+function sched(pl,w=4){const d=new Date();d.setHours(0,0,0,0);let n=0;for(let i=0;i<w*7;i++,d.setDate(d.getDate()+1)){const x=pl.days.find(y=>y.day===D[d.getDay()]),k=K(d);if(x&&!S.cal[k]){S.cal[k]={name:x.name,plan:pl.name,ex:JSON.parse(JSON.stringify(x.ex)).map(e=>({...e,done:false})),done:false};n++}}msg(n+' workouts added to the calendar')}
+/* import / export */
+const xo=x=>({name:x.name,target_muscles:x.t||[],secondary_muscles:x.sec||[],sets:+x.sets||0,reps:/^\d+$/.test(x.reps)?+x.reps:x.reps,rest_seconds:+x.rest||0,notes:x.notes||'',...(x.done!==undefined?{completed:!!x.done}:{}),...(x.w?{weight:x.w}:{})});
+const toCfg=p=>{const cal={};Object.entries(S.cal).filter(([k,e])=>e.plan===p.name).forEach(([k,e])=>cal[k]={workout_name:e.name,completed:!!e.done,completed_at:e.at?new Date(e.at).toISOString():null,notes:e.note||'',exercises:e.ex.map(xo)});return{config_version:'1.0',plan_name:p.name,fitness_goal:p.goal,fitness_level:p.level,schedule:{days_per_week:p.days.length,workout_days:p.days.map(d=>({day:d.day,workout_name:d.name,exercises:d.ex.map(xo)}))},calendar:cal}};
+const fx=(x,i,w)=>{if(!x||typeof x!=='object'||typeof x.name!=='string'||!x.name.trim())throw`${w}: exercise ${i+1} needs a text "name".`;
+for(const k of['sets','rest_seconds'])if(x[k]!==undefined&&(typeof x[k]!=='number'||x[k]<0))throw`${w}: "${k}" of "${x.name}" must be a number of 0 or more.`;
+if(x.reps!==undefined&&!['number','string'].includes(typeof x.reps))throw`${w}: "reps" of "${x.name}" must be a number or text like "30s".`;
+for(const k of['target_muscles','secondary_muscles'])if(x[k]!==undefined&&!Array.isArray(x[k]))throw`${w}: "${k}" of "${x.name}" must be a list.`;
+return{name:x.name.trim(),t:x.target_muscles||[],sec:x.secondary_muscles||[],sets:x.sets??3,reps:x.reps??10,rest:x.rest_seconds??60,notes:String(x.notes||''),...(x.completed!==undefined?{done:!!x.completed}:{}),...(x.weight?{w:x.weight}:{})}};
+function parse(txt){let c;try{c=JSON.parse(txt)}catch(e){throw'Not valid JSON: '+e.message}
+if(!c||typeof c!=='object'||Array.isArray(c))throw'The top level must be a JSON object { ... }.';
+if(typeof c.config_version!=='string')throw'Missing "config_version" (text such as "1.0").';
+if(parseInt(c.config_version)>1)msg('Newer config version: importing known fields only.');
+if(typeof c.plan_name!=='string'||!c.plan_name.trim())throw'Missing "plan_name".';
+const w=c.schedule?.workout_days;if(!Array.isArray(w)||!w.length)throw'"schedule.workout_days" must be a non-empty list.';
+const days=w.map((d,i)=>{if(!D.includes(d?.day))throw`Workout day ${i+1}: "day" must be a weekday name such as "Monday".`;if(!Array.isArray(d.exercises))throw`Workout day ${i+1}: "exercises" must be a list.`;return{day:d.day,name:d.workout_name||d.day,ex:d.exercises.map((x,j)=>fx(x,j,'Day '+(i+1)))}});
+const cal={};for(const[k,e]of Object.entries(c.calendar||{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!Array.isArray(e?.exercises))throw`Calendar entry "${k}" must use a YYYY-MM-DD date and include "exercises".`;cal[k]={name:e.workout_name||'Workout',plan:c.plan_name.trim(),ex:e.exercises.map((x,j)=>({done:false,...fx(x,j,k)})),done:!!e.completed,at:e.completed_at?Date.parse(e.completed_at):undefined,note:e.notes||''}}
+return{plan:{id:''+Date.now(),name:c.plan_name.trim(),goal:c.fitness_goal||'General fitness',level:c.fitness_level||'Beginner',days},cal}}
+const dl=(n,t)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=n;a.click()};
+const bkTxt=()=>JSON.stringify({app:'exercise-planner',v:1,state:S},null,1);
+/* views */
+const cell=k=>`<div class="d ${st_(k)} ${k===K(new Date())?'today':''} ${k===V.sel?'sel':''}" data-a="sel" data-x="${k}"><b>${+k.slice(8)}</b> ${S.cal[k]?.done?'✓':''}<br>${S.cal[k]?H(S.cal[k].name):'Rest'}</div>`;
+const exh=(p,x,i)=>{const q=`${p}.ex.${i}`;return`<div class="ex ${x.done?'dn':''}"><div class="row"><input type="checkbox" data-p="${q}.done" ${x.done?'checked':''}><b>${i+1}. ${H(x.name)}</b><span style="flex:1"></span><button data-a="mv" data-x="${i},-1">↑</button><button data-a="mv" data-x="${i},1">↓</button><button data-a="rm" data-x="${i}">✕</button></div>
+<div class="g"><label>Sets<input type="number" min="0" data-p="${q}.sets" value="${H(x.sets)}"></label><label>Reps<input data-p="${q}.reps" value="${H(x.reps)}"></label><label>Rest (s)<input type="number" min="0" data-p="${q}.rest" value="${H(x.rest)}"></label><label>Weight (kg)<input type="number" step="0.5" min="0" data-p="${q}.w" value="${H(x.w)}"></label></div>
+<small>Primary: ${H((x.t||[]).join(', '))}${x.sec?.length?' · Secondary: '+H(x.sec.join(', ')):''}</small>
+<details><summary>Notes${x.notes?' •':''}</summary><textarea data-p="${q}.notes" placeholder="Which muscle are you targeting? Cues, form reminders...">${H(x.notes||'')}</textarea></details></div>`};
+function det(){const k=V.sel,e=S.cal[k],h=`<h3>${D[P(k).getDay()]}, ${k}</h3>`;
+if(!e)return`<div class="card">${h}<p>Rest day / nothing scheduled.</p><div class="row"><select id="np">${S.plans.flatMap((p,i)=>p.days.map((w,j)=>`<option value="${i}.${j}">${H(p.name)}: ${w.day} ${H(w.name)}</option>`)).join('')}</select><button data-a="addw">Add from plan</button><button data-a="addblank">Add blank workout</button></div></div>`;
+const p=`cal.${k}`;return`<div class="card">${h}<div class="row"><input data-p="${p}.name" value="${H(e.name)}"><b>${e.done?'Completed '+(e.at?new Date(e.at).toLocaleString():''):st_(k)==='miss'?'Missed':'Upcoming'}</b></div>
+<small>Warm-up: 5–8 min light cardio and dynamic mobility. Cool-down: 5 min easy walk and stretching.</small>${e.ex.map((x,i)=>exh(p,x,i)).join('')}
+<div class="row"><select id="ax">${L.map(l=>`<option>${H(l.name)}</option>`).join('')}</select><button data-a="addx">+ Exercise</button></div>
+<textarea data-p="${p}.note" placeholder="Workout notes (optional)" style="min-height:50px;margin-top:8px">${H(e.note||'')}</textarea>
+<div class="row" style="margin-top:8px"><button class="p" data-a="fin">${e.done?'Re-open workout':'Complete workout'}</button><input type="date" id="rd" value="${k}"><button data-a="move">Reschedule</button><button data-a="del">Remove</button></div></div>`}
+const editor=i=>{const p=S.plans[i],b=`plans.${i}`;return`<div class="card row"><button data-a="edp" data-x="">← Back</button><input data-p="${b}.name" value="${H(p.name)}">${sel(b+'.goal',GOALS,p.goal)}${sel(b+'.level',LV,p.level)}</div>`+p.days.map((d,j)=>`<div class="card"><div class="row"><input data-p="${b}.days.${j}.name" value="${H(d.name)}">${sel(`${b}.days.${j}.day`,D,d.day)}<button data-a="deld" data-x="${j}">Delete day</button></div>`+d.ex.map((x,n)=>{const q=`${b}.days.${j}.ex.${n}`;return`<div class="ex"><div class="row"><input list="lib" data-p="${q}.name" value="${H(x.name)}" placeholder="Exercise"><button data-a="mvp" data-x="${j},${n},-1">↑</button><button data-a="mvp" data-x="${j},${n},1">↓</button><button data-a="rmp" data-x="${j},${n}">✕</button></div><div class="g"><label>Sets<input type="number" data-p="${q}.sets" value="${H(x.sets)}"></label><label>Reps<input data-p="${q}.reps" value="${H(x.reps)}"></label><label>Rest (s)<input type="number" data-p="${q}.rest" value="${H(x.rest)}"></label><label>Muscles (comma-separated)<input data-c="1" data-p="${q}.t" value="${H((x.t||[]).join(', '))}"></label></div><details><summary>Notes</summary><textarea data-p="${q}.notes">${H(x.notes||'')}</textarea></details></div>`}).join('')+`<button data-a="addpx" data-x="${j}">+ Exercise</button></div>`).join('')+`<button data-a="addd">+ Add day</button><datalist id="lib">${L.map(l=>`<option>${H(l.name)}`).join('')}</datalist>`};
+const libList=()=>{const f=V.f;return L.filter(e=>(!f.q||(e.name+e.pri+e.sec).toLowerCase().includes(f.q.toLowerCase()))&&(!f.c||e.cat===f.c)&&(!f.e||e.eq===f.e)&&(!f.l||e.lvl===+f.l)).sort((a,b)=>f.s==='lvl'?a.lvl-b.lvl:a.name.localeCompare(b.name)).map(e=>`<details class="card"><summary><b>${H(e.name)}</b> · ${e.cat} · ${LN[e.lvl]} · ${e.eq}</summary><p>Primary: ${H(e.pri.join(', '))}${e.sec.length?' · Secondary: '+H(e.sec.join(', ')):''}<br>Recommended: ${e.rec.replace('x',' sets × ')}<br>${H(e.ins)}</p></details>`).join('')||'<p>No matches.</p>'};
+const fo=(k,o,l)=>`<select data-f="${k}"><option value="">${l}</option>${o.map(x=>`<option ${V.f[k]==x?'selected':''}>${x}</option>`).join('')}</select>`;
+const pages={
+dash(){const p=S.profile,t=ST(),td=S.cal[K(new Date())];return`<div class="card"><h2>Today</h2>${td?`<p>${H(td.name)}: ${td.ex.filter(x=>x.done).length}/${td.ex.length} exercises done</p><button class="p" data-a="open" data-x="${K(new Date())}">Open today's workout</button>`:'<p>Rest day or nothing scheduled.</p>'}</div>
+<div class="g">${[['Completed',t.done],['Scheduled',t.total],['Completion',t.pct+'%'],['Streak',t.streak]].map(([a,b])=>`<div class="card"><small>${a}</small><h2>${b}</h2></div>`).join('')}</div>
+<div class="card"><h2>Fitness profile</h2><div class="g"><label>Age<input type="number" data-p="profile.age" value="${H(p.age)}"></label><label>Height (cm)<input type="number" data-p="profile.h" value="${H(p.h)}"></label><label>Weight (kg)<input type="number" data-p="profile.w" value="${H(p.w)}"></label><label>Goal${sel('profile.goal',GOALS,p.goal)}</label><label>Level${sel('profile.level',LV,p.level)}</label><label>Minutes per workout<input type="number" data-p="profile.dur" value="${H(p.dur)}"></label><label>Days per week (2–6)<input type="number" min="2" max="6" data-p="profile.days" value="${H(p.days)}"></label></div>
+<p>Equipment: ${EQ.map(([k,l])=>`<label style="display:inline-block;margin-right:10px"><input type="checkbox" style="display:inline;width:18px" data-q="${k}" ${p.equip.includes(k)?'checked':''}> ${l}</label>`).join('')}</p>
+<label>Target muscles (comma-separated)<input data-p="profile.target" value="${H(p.target)}"></label><label>Limitations / preferences (e.g. knee, shoulder, back, wrist)<input data-p="profile.limits" value="${H(p.limits)}"></label>
+<p class="row"><button class="p" data-a="gen">Generate my plan</button><button data-a="newp">Create a plan manually</button></p></div>
+<p><small>General information only, not medical advice. Stop if you feel pain and consult a professional if unsure.</small></p>`},
+plans(){return V.plan!=null&&S.plans[V.plan]?editor(V.plan):`<div class="card"><h2>My Workout Plans</h2><button class="p" data-a="newp">New manual plan</button></div>`+S.plans.map((p,i)=>`<div class="card"><b>${H(p.name)}</b> <small>${H(p.goal||'')} · ${p.days.length} days · ${p.days.reduce((a,d)=>a+d.ex.length,0)} exercises</small><div class="row" style="margin-top:8px"><button data-a="edp" data-x="${i}">Edit</button><button data-a="dup" data-x="${i}">Duplicate</button><button data-a="sch" data-x="${i}">Schedule 4 weeks</button><button data-a="delp" data-x="${i}">Delete</button></div></div>`).join('')},
+lib(){return`<div class="card row"><input data-f="q" placeholder="Search exercise or muscle" value="${H(V.f.q||'')}">${fo('c',[...new Set(L.map(e=>e.cat))],'All categories')}${fo('e',EQ.map(e=>e[0]),'Any equipment')}${fo('l',[1,2,3],'Any level')}<select data-f="s"><option value="">Sort: name</option><option value="lvl" ${V.f.s==='lvl'?'selected':''}>Sort: difficulty</option></select></div><div id="res">${libList()}</div>`},
+cal(){const d=V.d,y=d.getFullYear(),m=d.getMonth(),t=ST(),mo=Object.keys(S.cal).filter(k=>S.cal[k].done&&k.startsWith(y+'-'+String(m+1).padStart(2,'0'))).length,hd=D.map(x=>`<small>${x.slice(0,3)}</small>`).join(''),ws=new Date(d);ws.setDate(d.getDate()-d.getDay());
+let g='';if(V.mode==='month'){const n=new Date(y,m+1,0).getDate();g=hd+'<i></i>'.repeat(new Date(y,m,1).getDay());for(let i=1;i<=n;i++)g+=cell(K(new Date(y,m,i)))}else if(V.mode==='week'){g=hd;for(let i=0;i<7;i++){g+=cell(K(ws));ws.setDate(ws.getDate()+1)}}
+const u=V.mode==='month'?'m-1':V.mode==='week'?'w-7':'w-1',nx=u.replace('-','');
+return`<div class="card"><div class="row"><button data-a="nav" data-x="y-1">«</button><button data-a="nav" data-x="${u}">‹</button><button data-a="nav" data-x="t">Today</button><button data-a="nav" data-x="${nx}">›</button><button data-a="nav" data-x="y1">»</button><b style="flex:1;text-align:center">${V.mode==='month'?d.toLocaleString(undefined,{month:'long',year:'numeric'}):K(d)}</b>${['month','week','day'].map(x=>`<button class="${V.mode===x?'p':''}" data-a="mode" data-x="${x}">${x}</button>`).join('')}</div>
+<div class="cal">${g}</div><p><small>🟩 completed · 🟦 upcoming · 🟥 missed · plain: rest · ${mo} completed this month · ${t.done}/${t.total} total (${t.pct}%) · streak ${t.streak} · rest days (30d) ${t.rest}</small></p></div>${det()}`},
+prog(){const t=ST(),w={},pr={};for(let i=7;i>=0;i--){const d=new Date();d.setDate(d.getDate()-d.getDay()-7*i);w[K(d).slice(5)]=t.wk[K(d)]||0}
+Object.values(S.cal).forEach(e=>e.ex.forEach(x=>{if(x.w&&x.done&&(!pr[x.name]||x.w>pr[x.name]))pr[x.name]=x.w}));const hist=Object.keys(S.cal).filter(k=>S.cal[k].done).sort().reverse().slice(0,30);
+return`<div class="g">${[['Completed',t.done],['Scheduled',t.total],['Completion',t.pct+'%'],['Streak',t.streak]].map(([a,b])=>`<div class="card"><small>${a}</small><h2>${b}</h2></div>`).join('')}</div><div class="card"><h3>Workouts per week (last 8, week start)</h3>${bars(w)}</div><div class="card"><h3>Most trained muscles</h3>${bars(Object.fromEntries(Object.entries(t.mu).sort((a,b)=>b[1]-a[1]).slice(0,8)))}</div>
+<div class="card"><h3>Personal records (heaviest weight)</h3>${Object.entries(pr).map(([k,v])=>`<div>${H(k)}: <b>${v} kg</b></div>`).join('')||'<p>Log weights on completed exercises to see records.</p>'}</div>
+<div class="card"><h3>History</h3>${hist.map(k=>{const e=S.cal[k];return`<details><summary>${k} · ${H(e.name)} (${e.ex.filter(x=>x.done).length}/${e.ex.length})</summary>${e.ex.map(x=>`<p>${x.done?'✓':'✗'} <b>${H(x.name)}</b> ${H(x.sets)}×${H(x.reps)}${x.w?' @ '+x.w+' kg':''}<br><small>${H((x.t||[]).join(', '))}${x.notes?' — '+H(x.notes):''}</small></p>`).join('')}${e.note?`<p><i>${H(e.note)}</i></p>`:''}<button data-a="open" data-x="${k}">Open in calendar</button></details>`}).join('')||'<p>No completed workouts yet.</p>'}</div>`},
+io(){const p=S.plans[V.ep]||S.plans[0],pv=V.pv;return`<div class="card"><h2>Export plan</h2>${p?`<select data-v="ep">${S.plans.map((x,i)=>`<option value="${i}" ${i==V.ep?'selected':''}>${H(x.name)}</option>`).join('')}</select><textarea id="ex" readonly>${H(JSON.stringify(toCfg(p),null,2))}</textarea><div class="row"><button class="p" data-a="cp" data-x="ex">Copy to clipboard</button><button data-a="dlx">Download .json</button></div>`:'<p>Create a plan first.</p>'}</div>
+<div class="card"><h2>Import (paste JSON)</h2><textarea id="imp" placeholder='{"config_version":"1.0","plan_name":"...","schedule":{"workout_days":[...]}}'>${H(V.imp||'')}</textarea><div class="row"><button class="p" data-a="prev">Validate &amp; preview</button></div>${V.err?`<p style="color:var(--bad)">⚠ ${H(V.err)}</p>`:''}${pv?`<p><b>${H(pv.plan.name)}</b>: ${pv.plan.days.length} workout days, ${pv.plan.days.reduce((a,d)=>a+d.ex.length,0)} exercises, ${Object.keys(pv.cal).length} calendar entries.</p>${pv.plan.days.map(d=>`<div><small>${d.day} – ${H(d.name)}: ${d.ex.map(x=>H(x.name)).join(', ')}</small></div>`).join('')}<div class="row" style="margin-top:8px"><select id="im"><option value="new">Create new plan</option>${S.plans.map((x,i)=>`<option value="${i}">Replace "${H(x.name)}"</option>`).join('')}</select><button class="p" data-a="imp">Confirm import</button></div>`:''}</div>
+<div class="card"><h2>Full backup</h2><textarea id="bk" placeholder="Click Generate, or paste a backup here to restore"></textarea><div class="row"><button data-a="bk">Generate</button><button data-a="cp" data-x="bk">Copy</button><button data-a="dlb">Download</button><button data-a="rst">Restore pasted backup</button></div></div>`},
+set(){return`<div class="card"><h2>Settings</h2><label>Theme<select data-ls="theme">${['auto','light','dark'].map(x=>`<option ${x===TH()?'selected':''}>${x}</option>`).join('')}</select></label><p><button data-a="reset">Erase all data</button></p><p><small>Everything stays on this device (IndexedDB). No accounts, no tracking. Recommendations are general information, not medical advice.</small></p></div>`}};
+const NAV=[['dash','Dashboard'],['plans','My Plans'],['lib','Exercise Library'],['cal','Calendar'],['prog','Progress'],['io','Import/Export'],['set','Settings']];
+function render(){const t=TH();document.documentElement.dataset.t=t==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t;$('nav').innerHTML=NAV.map(([k,l])=>`<button class="${V.page===k?'on':''}" data-a="go" data-x="${k}">${l}</button>`).join('');$('main').innerHTML=pages[V.page]()}
+/* actions */
+const cp=x=>{const e=$('#'+x);if(!e.value)return;e.select();(navigator.clipboard?navigator.clipboard.writeText(e.value):Promise.reject()).then(()=>msg('Copied'),()=>{document.execCommand('copy');msg('Copied')})};
+const swap=(a,i,d)=>{if(a[i+d])[a[i],a[i+d]]=[a[i+d],a[i]]};
+const A={go:x=>{V.page=x},open:x=>{V.page='cal';V.mode='day';V.sel=x;V.d=P(x)},sel:x=>{V.sel=x;V.d=P(x)},mode:x=>{V.mode=x;V.d=P(V.sel)},
+nav:x=>{const d=V.d,n=+x.slice(1);if(x==='t')V.d=new Date();else if(x[0]==='y')d.setFullYear(d.getFullYear()+n);else if(x[0]==='m')d.setMonth(d.getMonth()+n,1);else d.setDate(d.getDate()+n);if(V.mode!=='month'||x==='t')V.sel=K(V.d)},
+addw:()=>{const v=$('#np').value;if(!v)return msg('Create a plan first');const[i,j]=v.split('.'),w=S.plans[i].days[j];S.cal[V.sel]={name:w.name,plan:S.plans[i].name,ex:JSON.parse(JSON.stringify(w.ex)).map(e=>({...e,done:false})),done:false}},
+addblank:()=>{S.cal[V.sel]={name:'Custom workout',plan:'',ex:[],done:false}},
+fin:()=>{const e=S.cal[V.sel];if(e.done){e.done=false;delete e.at}else{e.ex.forEach(x=>x.done=true);e.done=true;e.at=Date.now()}},
+move:()=>{const n=$('#rd').value;if(!n||n===V.sel)return false;if(S.cal[n]){msg('That date already has a workout');return false}S.cal[n]=S.cal[V.sel];delete S.cal[V.sel];V.sel=n;V.d=P(n)},
+del:()=>{if(!confirm('Remove this workout?'))return false;delete S.cal[V.sel]},
+mv:x=>{const[i,d]=x.split(',').map(Number);swap(S.cal[V.sel].ex,i,d)},rm:x=>S.cal[V.sel].ex.splice(+x,1),
+addx:()=>{const l=L.find(e=>e.name===$('#ax').value);S.cal[V.sel].ex.push({...mk(l),done:false})},
+newp:()=>{S.plans.push({id:''+Date.now(),name:'My Plan',goal:'General fitness',level:'Beginner',days:[{day:'Monday',name:'Workout A',ex:[]}]});V.plan=S.plans.length-1;V.page='plans'},
+edp:x=>{V.plan=x===''?null:+x},dup:x=>{const c=JSON.parse(JSON.stringify(S.plans[+x]));c.id=''+Date.now();c.name+=' (copy)';S.plans.push(c)},
+sch:x=>{sched(S.plans[+x]);V.page='cal'},delp:x=>{if(!confirm('Delete this plan? Calendar history is kept.'))return false;S.plans.splice(+x,1);V.plan=null},
+deld:x=>S.plans[V.plan].days.splice(+x,1),mvp:x=>{const[j,n,d]=x.split(',').map(Number);swap(S.plans[V.plan].days[j].ex,n,d)},rmp:x=>{const[j,n]=x.split(',').map(Number);S.plans[V.plan].days[j].ex.splice(n,1)},
+addpx:x=>S.plans[V.plan].days[+x].ex.push({name:'',t:[],sec:[],sets:3,reps:10,rest:60,notes:''}),addd:()=>S.plans[V.plan].days.push({day:'Wednesday',name:'New workout',ex:[]}),
+gen:()=>{S.plans.push(gen());V.plan=S.plans.length-1;V.page='plans';msg('Plan generated: review and edit it, then schedule it')},
+prev:()=>{V.imp=$('#imp').value;try{V.pv=parse(V.imp);V.err=''}catch(e){V.pv=null;V.err=typeof e==='string'?e:e.message}return false},
+imp:()=>{const v=$('#im').value,pv=V.pv;if(v==='new'){if(S.plans.some(p=>p.name===pv.plan.name)){pv.plan.name+=' (imported)';Object.values(pv.cal).forEach(e=>e.plan=pv.plan.name)}S.plans.push(pv.plan)}else{pv.plan.id=S.plans[+v].id;S.plans[+v]=pv.plan}Object.assign(S.cal,pv.cal);V.pv=null;V.imp='';msg('Imported and saved locally')},
+cp:x=>{cp(x);return false},dlx:()=>{const p=S.plans[V.ep]||S.plans[0];if(p)dl(p.name+'.json',JSON.stringify(toCfg(p),null,2));return false},
+bk:()=>{$('#bk').value=bkTxt();return false},dlb:()=>{dl('planner-backup.json',bkTxt());return false},
+rst:()=>{try{const o=JSON.parse($('#bk').value);if(o.app!=='exercise-planner'||!Array.isArray(o.state?.plans)||typeof o.state.cal!=='object')throw 0;if(!confirm('Replace ALL current data with this backup?'))return false;S={...S,...o.state};V.plan=null;msg('Backup restored')}catch{msg('That is not a valid backup');return false}},
+reset:()=>{if(!confirm('Erase all plans, calendar and history?'))return false;S={profile:S.profile,plans:[],cal:{}};V.plan=null}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;if(A[t.dataset.a](t.dataset.x)!==false){save();render()}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+if(d.q){const a=S.profile.equip,i=a.indexOf(d.q);if(t.checked&&i<0)a.push(d.q);if(!t.checked&&i>=0)a.splice(i,1);return save()}
+if(d.f){V.f[d.f]=t.value;return void($('#res').innerHTML=libList())}
+if(d.ls){try{localStorage.setItem(d.ls,t.value)}catch{}return render()}
+if(d.v){V[d.v]=+t.value;return render()}
+if(!d.p)return;const v=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?'':+t.value):d.c?t.value.split(',').map(s=>s.trim()).filter(Boolean):t.value,a=d.p.split('.');let o=S;a.slice(0,-1).forEach(k=>o=o[k]);o[a.at(-1)]=v;
+if(t.type==='checkbox')t.closest('.ex')?.classList.toggle('dn',v);save()});
+(async()=>{try{const s=await idb('readonly',o=>o.get('state'));if(s)S={...S,...s,profile:{...S.profile,...s.profile}};navigator.storage?.persist?.()}catch(e){msg('Storage unavailable: '+e.message)}render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+</script></body></html>
